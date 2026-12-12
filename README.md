@@ -15,16 +15,11 @@ Projektin tavoitteena oli toteuttaa end-to-end-automaatio, jossa käyttöoikeusp
 
 ```mermaid
 flowchart TD
-    A[Power Apps<br/>Käyttöoikeuspyyntölomake] --> B[Power Automate<br/>Työnkulku]
-    B --> C{Haettu rooli?}
-    C -->|Reader| D[Automaattinen hyväksyntä]
-    C -->|Admin| E[Dataverse Approvals<br/>Manuaalinen hyväksyntä]
-    D --> F[HTTP POST -kutsu<br/>API-avain]
-    E -->|Hyväksytty / Hylätty| F
-    F --> G[Azure Functions Python<br/>Syötteen validointi]
-    G -->|Managed Identity| H[(Azure Table Storage<br/>AccessRequests)]
-    D --> I[Outlook-sähköposti<br/>Vahvistus pyytäjälle]
-    E --> I
+    A[Power Apps<br/>Pyyntölomake] --> B[Power Automate<br/>Hyväksyntälogiikka]
+    B -->|Reader: automaattinen| C[Azure Functions<br/>Python API]
+    B -->|Admin: manuaalinen hyväksyntä| C
+    C -->|Managed Identity| D[(Azure Table Storage<br/>Auditointiloki)]
+    B --> E[Outlook<br/>Vahvistus pyytäjälle]
 ```
 
 ---
