@@ -1,36 +1,33 @@
-# Azure & Power Platform – Käyttöoikeuspyyntöportaali
+# Käyttöoikeuspyyntöportaali (Power Platform + Azure)
 
-Palvelimeton käyttöoikeuspyyntöportaali, joka on toteutettu **Power Appsin**, **Power Automaten**, **Azure Functionsin (Python)** ja **Azure Table Storagen** avulla.
+Yksinkertainen käyttöoikeuspyyntöportaali, joka on toteutettu **Microsoft Power Platformilla** ja **Microsoft Azurella**. Käyttäjä tekee käyttöoikeuspyynnön Power Apps -lomakkeella, Power Automate hoitaa hyväksyntälogiikan ja Pythonilla toteutettu Azure Function tallentaa lokimerkinnän Azure Table Storageen.
 
-Projektin tavoitteena oli toteuttaa end-to-end-automaatio, jossa käyttöoikeuspyynnöt tarkistetaan roolipohjaisesti, käsitellään tietoturvallisesti ilman koodiin tallennettuja salasanoja ja tallennetaan auditointilokiin.
+## Miten järjestelmä toimii
 
-## Miten sovellus toimii
+1. **Power Apps (Käyttöliittymä):**
+   Käyttäjä syöttää nimensä, sähköpostiosoitteensa, kohdejärjestelmän (esim. Azure DevOps), haettavan roolin (`Reader` tai `Admin`) sekä perustelun pyynnölle.
 
-- **Käyttöliittymä (Power Apps):** Käyttäjä valitsee kohdejärjestelmän, roolin (`Reader` tai `Admin`) ja syöttää perustelun.
-- **Hyväksyntälogiikka (Power Automate):** `Reader`-pyynnöt hyväksytään automaattisesti, kun taas `Admin`-pyynnöt vaativat manuaalisen hyväksynnän (Dataverse Approvals). Päätöksestä lähtee sähköpostivahvistus pyytäjälle.
-- **Rajapinta ja tietoturva (Azure Functions):** Python-rajapinta validoi pyynnön ja kirjoittaa lokin tietokantaan käyttäen salasanatonta **Managed Identity** -tunnistautumista.
-- **Auditointiloki (Azure Table Storage):** Kaikki pyynnöt, päätökset, hyväksyjät ja aikaleimat tallentuvat `AccessRequests`-tauluun.
+2. **Power Automate (Työnkulku ja hyväksyntä):**
+   * **Reader-rooli:** Hyväksytään automaattisesti ja lähetetään suoraan Azure Functionille.
+   * **Admin-rooli:** Lähettää ensin hyväksyntäpyynnön. Jos pyyntö hyväksytään, tiedot lähetetään Azure Functionille.
+   * **Ilmoitukset:** Lähettää käyttäjälle sähköpostin, kun pyyntö on hyväksytty tai hylätty.
+   * **Virheenkäsittely (`Try / Catch`):** Varsinainen suoritus on paketoitu `Try`-lohkon sisälle. Jos HTTP-kutsu tai jokin toiminto epäonnistuu, `Catch`-lohko ottaa virheen kiinni ja lähettää hälytyssähköpostin pyynnön tiedoilla.
 
-## Arkkitehtuuri
+3. **Azure Function & Table Storage (Taustajärjestelmä):**
+   * **Pythonilla** toteutettu HTTP-pohjainen Azure Function vastaanottaa tiedot Power Automatelta ja tallentaa niistä lokimerkinnän **Azure Table Storageen**.
+   * Yhdistää Azure Storageen **Managed Identity** -tunnistautumisella ilman koodiin tallennettuja salasanoja tai yhteysmerkkijonoja.
 
-```mermaid
-flowchart TD
-    A[Power Apps<br/>Pyyntölomake] --> B[Power Automate<br/>Hyväksyntälogiikka]
-    B -->|Reader: automaattinen| C[Azure Functions<br/>Python API]
-    B -->|Admin: manuaalinen hyväksyntä| C
-    C -->|Managed Identity| D[(Azure Table Storage<br/>Auditointiloki)]
-    B --> E[Outlook<br/>Vahvistus pyytäjälle]
-```
+## Projektin rakenne
 
----
+* `function_app.py` – Python Azure Functionin lähdekoodi
+* `host.json` & `requirements.txt` – Azure Functionin asetukset ja Python-riippuvuudet
+* `solution/AccessRequestPortal_1_0_0_1.zip` – Viety Power Platform -ratkaisupaketti (sisältää Canvas App -sovelluksen ja Power Automate -työnkulun)
+* `images/` – Projektin kuvakaappaukset
+* `README.md` – Projektin dokumentaatio
 
-## Kuvakaappaukset
+## Power Platform -ratkaisun tuonti omaan ympäristöön
 
-### 1. Power Apps -käyttöliittymä
-![Power Apps -käyttöliittymä](images/power_apps.png)
-
-### 2. Power Automate -työnkulku
-![Power Automate -työnkulku](images/power_automate.png)
-
-### 3. Azure Table Storage -auditointiloki
-![Azure Table Storage](images/table_storage.png)
+1. Avaa [make.powerapps.com](https://make.powerapps.com) ja siirry kohtaan **Solutions**.
+2. Valitse **Import solution** ja lataa tiedosto `solution/AccessRequestPortal_1_0_0_1.zip`.
+3. Yhdistä **Office 365 Outlook**- ja **Approvals**-yhteydet, kun tuontitoiminto pyytää niitä.
+4. Avaa `Process Access Request` -työnkulku ja päivitä HTTP-toimintojen osoitteet osoittamaan omaan Azure Function -päätepisteeseesi.
