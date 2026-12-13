@@ -5,7 +5,10 @@ Yksinkertainen käyttöoikeuspyyntöportaali, joka on toteutettu **Microsoft Pow
 ## Miten järjestelmä toimii
 
 1. **Power Apps (Käyttöliittymä):**
-   Käyttäjä syöttää nimensä, sähköpostiosoitteensa, kohdejärjestelmän (esim. Azure DevOps), haettavan roolin (`Reader` tai `Admin`) sekä perustelun pyynnölle.
+   Käyttäjä syöttää nimensä, kohdejärjestelmän (esim. Azure DevOps), haettavan roolin (`Reader` tai `Admin`) sekä perustelun pyynnölle. Lomake estää tyhjän pyynnön lähettämisen ennen kuin pakolliset kentät on täytetty.
+
+   ![Tyhjä lomake ja syötteiden tarkistus](images/power_apps_2.png)
+   ![Täytetty käyttöoikeuspyyntö](images/power_apps_1.png)
 
 2. **Power Automate (Työnkulku ja hyväksyntä):**
    * **Reader-rooli:** Hyväksytään automaattisesti ja lähetetään suoraan Azure Functionille.
@@ -13,9 +16,13 @@ Yksinkertainen käyttöoikeuspyyntöportaali, joka on toteutettu **Microsoft Pow
    * **Ilmoitukset:** Lähettää käyttäjälle sähköpostin, kun pyyntö on hyväksytty tai hylätty.
    * **Virheenkäsittely (`Try / Catch`):** Varsinainen suoritus on paketoitu `Try`-lohkon sisälle. Jos HTTP-kutsu tai jokin toiminto epäonnistuu, `Catch`-lohko ottaa virheen kiinni ja lähettää hälytyssähköpostin pyynnön tiedoilla.
 
+   ![Power Automate -työnkulku](images/power_automate.png)
+
 3. **Azure Function & Table Storage (Taustajärjestelmä):**
    * **Pythonilla** toteutettu HTTP-pohjainen Azure Function vastaanottaa tiedot Power Automatelta ja tallentaa niistä lokimerkinnän **Azure Table Storageen**.
    * Yhdistää Azure Storageen **Managed Identity** -tunnistautumisella ilman koodiin tallennettuja salasanoja tai yhteysmerkkijonoja.
+
+   ![Azure Table Storage -lokimerkintä](images/table_storage.png)
 
 ## Projektin rakenne
 
